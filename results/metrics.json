@@ -1,0 +1,8 @@
+{
+  "dataset": "NEU Surface Defect Database / NEU-DET",
+  "classes": ["crazing", "inclusion", "patches", "pitted_surface", "rolled_in_scale", "scratches"],
+  "epochs": 3,
+  "validation_f1_macro": 0.7236,
+  "model": "ResNet-18 pretrained on ImageNet, frozen backbone and trained classification head",
+  "seed": 42
+}
