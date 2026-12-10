@@ -10,10 +10,13 @@ from src.settings import MODEL, ROOT
 
 
 def package():
-    required = [MODEL, ROOT / "models/defects_yolov8n.torchscript", ROOT / "results/metrics.json", ROOT / "QA_FINAL.md", ROOT / "frontend/dist/index.html"]
+    required = [MODEL, ROOT / "models/defects_yolov8n.torchscript", ROOT / "results/metrics.json", ROOT / "results/qa_summary.json", ROOT / "QA_FINAL.md", ROOT / "frontend/dist/index.html"]
     for path in required:
         if not path.is_file():
             raise FileNotFoundError(f"Livrable incomplet : {path}")
+    qa = json.loads((ROOT / "results/qa_summary.json").read_text())
+    if not qa["passed"] or qa["model_sha256"] != hashlib.sha256(MODEL.read_bytes()).hexdigest():
+        raise ValueError("QA final absent, en échec ou correspondant à un autre modèle")
     files = [p for p in ROOT.iterdir() if p.is_file() and (p.suffix in {".md", ".txt", ".py", ".yml"} or p.name in {"Dockerfile", ".gitignore", ".dockerignore"})]
     for directory in ("api", "src", "scripts", "tests", "examples", "results"):
         files.extend(p for p in (ROOT / directory).rglob("*") if p.is_file() and "__pycache__" not in p.parts)

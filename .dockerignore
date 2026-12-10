@@ -9,3 +9,5 @@ frontend/node_modules
 frontend/dist
 models/defect_resnet18.pt
 yolov8n.pt
+frontend/test-results
+results

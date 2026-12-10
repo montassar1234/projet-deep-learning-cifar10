@@ -26,6 +26,8 @@ def iou(a, b):
 def main():
     torch.set_num_threads(2)
     model = YOLO(str(MODEL))
+    model.add_callback("on_val_start", lambda validator: torch.set_num_threads(2))
+    model.add_callback("on_predict_start", lambda predictor: torch.set_num_threads(2))
     assert list(model.names.values()) == CLASSES
     output = ROOT / "results"
     # La mAP intègre une courbe précision-rappel à partir de scores très bas.
@@ -79,11 +81,14 @@ def main():
     (output / "metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (output / "test_predictions.json").write_text(json.dumps(all_predictions, indent=2), encoding="utf-8")
     (output / "examples").mkdir(exist_ok=True)
+    example_sources = {}
     # Exemples fixes déjà fournis : pas de sélection fondée sur le score de test.
     for entry in all_predictions:
         example = ROOT / "examples" / (entry["file"].rsplit("_", 1)[0] + ".jpg")
         if example.exists() and hashlib.sha256(example.read_bytes()).hexdigest() == hashlib.sha256((DATASET / "images" / "test" / entry["file"]).read_bytes()).hexdigest():
             annotate(Image.open(example).convert("RGB"), entry["detections"]).save(output / "examples" / (example.stem + ".png"))
+            example_sources[example.name] = {"dataset": "NEU-DET version 1", "split": "test", "original_file": entry["file"], "sha256": hashlib.sha256(example.read_bytes()).hexdigest()}
+    (ROOT / "examples" / "source.json").write_text(json.dumps(example_sources, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
 
 

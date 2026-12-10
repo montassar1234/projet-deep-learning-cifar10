@@ -59,6 +59,18 @@ def test_annotated_png(client):
     assert Image.open(BytesIO(response.content)).size == (200, 200)
 
 
+def test_non_square_image_coordinates(client):
+    output = BytesIO()
+    Image.open(ROOT / "examples" / "scratches.jpg").resize((320, 180)).save(output, format="JPEG")
+    response = upload(client, content=output.getvalue())
+    assert response.status_code == 200
+    result = response.json()
+    assert (result["image_width"], result["image_height"]) == (320, 180)
+    for detection in result["detections"]:
+        x1, y1, x2, y2 = detection["bbox"]
+        assert 0 <= x1 < x2 <= 320 and 0 <= y1 < y2 <= 180
+
+
 def test_threshold_and_missing_upload(client):
     assert client.post("/predict").status_code == 422
     assert upload(client, "/predict?confidence=2").status_code == 422

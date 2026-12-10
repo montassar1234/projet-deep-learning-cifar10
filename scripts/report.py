@@ -57,6 +57,8 @@ Le nombre d'images par catégorie est presque équilibré (un seul doublon retir
 
 YOLOv8n a été choisi car sa petite taille permet un entraînement et une inférence sur CPU, adaptés à un projet étudiant. Les poids préentraînés sur COCO fournissent des filtres visuels initiaux ; la tête de sortie est adaptée aux six classes industrielles. Tous les blocs entraînables sont ajustés.
 
+Le backbone convolutif extrait les motifs visuels ; le neck combine plusieurs échelles pour reconnaître des zones de tailles différentes ; la tête prédit les coordonnées et les classes. La perte combine les erreurs de localisation et de classement. Après l'inférence, la suppression des boîtes redondantes (NMS) élimine les doublons en privilégiant la boîte la plus confiante parmi celles de même classe qui se recouvrent fortement.
+
 - Entrée : images mises à l'échelle avec conservation du ratio et letterbox de taille {training['image_size']}.
 - Optimiseur : AdamW, taux initial 0,001, batch 16 ; warm-up puis décroissance du taux.
 - Budget : {training['requested_epochs']} époques demandées, {len(history)} terminées ; arrêt anticipé possible après huit époques sans amélioration.

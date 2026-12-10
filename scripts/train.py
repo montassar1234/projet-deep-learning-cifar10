@@ -31,7 +31,7 @@ def main():
     torch.manual_seed(SEED)
     torch.set_num_threads(4)
     settings.update({"sync": False, "mlflow": False, "wandb": False, "tensorboard": False})
-    model = YOLO("yolov8n.pt")
+    model = YOLO(str(ROOT / "yolov8n.pt"))
     model.train(data=str(DATASET / "dataset.yaml"), epochs=args.epochs, imgsz=IMAGE_SIZE,
                 batch=args.batch, device=args.device, workers=0, seed=SEED, deterministic=True,
                 optimizer="AdamW", lr0=0.001, patience=8, amp=False, cache=False,

@@ -15,6 +15,8 @@ class DefectDetector:
     def __init__(self, path):
         torch.set_num_threads(2)
         self.model = YOLO(str(path))
+        # Le backend réinitialise ses threads lors du premier appel ; limiter ensuite.
+        self.model.add_callback("on_predict_start", lambda predictor: torch.set_num_threads(2))
         if [self.model.names[i] for i in range(len(self.model.names))] != CLASSES:
             raise ValueError("Classes du modèle incompatibles avec NEU-DET")
         self.lock = threading.Lock()
@@ -34,9 +36,12 @@ class DefectDetector:
                     max(0., min(float(image.width), x2)), max(0., min(float(image.height), y2))]
             if bbox[2] <= bbox[0] or bbox[3] <= bbox[1]:
                 continue
+            bbox = [round(v, 3) for v in bbox]
+            if bbox[2] <= bbox[0] or bbox[3] <= bbox[1]:
+                continue
             detections.append({"class_id": class_id, "class_name": CLASSES[class_id],
                                "confidence": round(float(box.conf.item()), 6),
-                               "bbox": [round(v, 3) for v in bbox]})
+                               "bbox": bbox})
         return {"image_width": image.width, "image_height": image.height,
                 "detections": detections, "count": len(detections),
                 "confidence_threshold": confidence, "model_version": "neu-yolov8n-v1",
