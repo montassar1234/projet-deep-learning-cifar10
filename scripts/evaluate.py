@@ -3,8 +3,10 @@ import hashlib
 import json
 import shutil
 import sys
+import os
 from pathlib import Path
 
+os.environ["YOLO_AUTOINSTALL"] = "false"
 import numpy as np
 import torch
 from ultralytics import YOLO

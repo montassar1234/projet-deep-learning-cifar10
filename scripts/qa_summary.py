@@ -20,7 +20,7 @@ def main():
     install = json.loads((results / "installation_qa.json").read_text())
     checks = {
         "python_tests": python_tests["tests"] >= 13 and not any(python_tests[key] for key in ("errors", "failures", "skipped")),
-        "browser_tests": browser["expected"] == 4 and browser["unexpected"] == browser["skipped"] == 0,
+        "browser_tests": browser["expected"] == 5 and browser["unexpected"] == browser["skipped"] == 0,
         "checkpoint_matches_metrics": hashlib.sha256(MODEL.read_bytes()).hexdigest() == metrics["model_sha256"],
         "independent_test": metrics["test_images"] == 360,
         "torchscript_export": export["passed"],

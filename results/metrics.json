@@ -1,8 +1,80 @@
 {
-  "dataset": "NEU Surface Defect Database / NEU-DET",
-  "classes": ["crazing", "inclusion", "patches", "pitted_surface", "rolled_in_scale", "scratches"],
-  "epochs": 3,
-  "validation_f1_macro": 0.7236,
-  "model": "ResNet-18 pretrained on ImageNet, frozen backbone and trained classification head",
-  "seed": 42
+  "task": "industrial defect detection",
+  "model": "YOLOv8n",
+  "classes": [
+    "crazing",
+    "inclusion",
+    "patches",
+    "pitted_surface",
+    "rolled-in_scale",
+    "scratches"
+  ],
+  "model_sha256": "688cfeca7c17e219f8c6ab8066ebd3de1f770ee204c29b87ae3738f2d0518307",
+  "dataset_counts": {
+    "train": 1151,
+    "val": 288,
+    "test": 360
+  },
+  "test_images": 360,
+  "test_map50": 0.7565207879882453,
+  "test_map50_95": 0.3669597079579548,
+  "operating_point": {
+    "confidence": 0.25,
+    "matching_iou": 0.5,
+    "nms_iou": 0.5,
+    "precision_macro": 0.742611134640104,
+    "recall_macro": 0.6685484763545672,
+    "f1_macro": 0.6814489529326906
+  },
+  "per_class": {
+    "crazing": {
+      "tp": 38,
+      "fp": 14,
+      "fn": 124,
+      "precision": 0.7307692307692307,
+      "recall": 0.2345679012345679,
+      "f1": 0.35514018691588783
+    },
+    "inclusion": {
+      "tp": 125,
+      "fp": 53,
+      "fn": 34,
+      "precision": 0.702247191011236,
+      "recall": 0.7861635220125787,
+      "f1": 0.7418397626112759
+    },
+    "patches": {
+      "tp": 173,
+      "fp": 31,
+      "fn": 20,
+      "precision": 0.8480392156862745,
+      "recall": 0.8963730569948186,
+      "f1": 0.871536523929471
+    },
+    "pitted_surface": {
+      "tp": 62,
+      "fp": 10,
+      "fn": 25,
+      "precision": 0.8611111111111112,
+      "recall": 0.7126436781609196,
+      "f1": 0.779874213836478
+    },
+    "rolled-in_scale": {
+      "tp": 70,
+      "fp": 48,
+      "fn": 62,
+      "precision": 0.5932203389830508,
+      "recall": 0.5303030303030303,
+      "f1": 0.5599999999999999
+    },
+    "scratches": {
+      "tp": 103,
+      "fp": 40,
+      "fn": 18,
+      "precision": 0.7202797202797203,
+      "recall": 0.8512396694214877,
+      "f1": 0.7803030303030304
+    }
+  },
+  "average_model_inference_ms": 742.4304886111105
 }

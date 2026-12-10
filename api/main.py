@@ -63,7 +63,8 @@ def read_image(file):
             return ImageOps.exif_transpose(image).convert("RGB")
     except (Image.DecompressionBombError, Image.DecompressionBombWarning):
         raise HTTPException(413, "Dimensions d'image trop importantes.")
-    except (UnidentifiedImageError, OSError, ValueError, EOFError, SyntaxError):
+    # Ultralytics tente un décodeur HEIF optionnel après un échec Pillow.
+    except (UnidentifiedImageError, OSError, ValueError, EOFError, SyntaxError, ImportError):
         raise HTTPException(400, "Fichier image invalide ou endommagé.")
 
 

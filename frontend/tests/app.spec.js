@@ -61,3 +61,12 @@ test('écran mobile utilisable sans débordement horizontal', async ({page}) => 
   await expect(page.getByRole('heading', {name: 'Inspection de surface'})).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('erreur serveur non JSON lisible et interface réutilisable', async ({page}) => {
+  await page.goto('/');
+  await page.getByRole('button', {name: 'Rayures', exact: true}).click();
+  await page.route('**/predict?*', route => route.fulfill({status: 500, contentType: 'text/plain', body: 'Internal Server Error'}), {times: 1});
+  await page.getByRole('button', {name: 'Analyser l’image'}).click();
+  await expect(page.getByRole('alert')).toContainText('Erreur serveur HTTP 500');
+  await expect(page.getByRole('button', {name: 'Analyser l’image'})).toBeEnabled();
+});

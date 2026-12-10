@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "detections_pytorch": 3,
+  "detections_torchscript": 3,
+  "atol": 0.1,
+  "rtol": 0.01
+}

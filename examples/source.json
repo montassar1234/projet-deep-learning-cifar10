@@ -1,0 +1,38 @@
+{
+  "crazing.jpg": {
+    "dataset": "NEU-DET version 1",
+    "split": "test",
+    "original_file": "crazing_241.jpg",
+    "sha256": "1d65ef27eaa9bf27608d954dfe57b40e401fc1aed435884400f35e8000bbf98d"
+  },
+  "inclusion.jpg": {
+    "dataset": "NEU-DET version 1",
+    "split": "test",
+    "original_file": "inclusion_241.jpg",
+    "sha256": "5af978330766fcf9acd3823e99bcac51352dcb5315f0e2d9d39109120c60ddc8"
+  },
+  "patches.jpg": {
+    "dataset": "NEU-DET version 1",
+    "split": "test",
+    "original_file": "patches_241.jpg",
+    "sha256": "d8ee841afe3d24b39a3f1f5656780b75ce9b1e1b6bb11cb6953a99d0cbaaffde"
+  },
+  "pitted_surface.jpg": {
+    "dataset": "NEU-DET version 1",
+    "split": "test",
+    "original_file": "pitted_surface_241.jpg",
+    "sha256": "311893098116d7261e0b6a16e668067c7b6abf509fc77286fad3236eb66700f1"
+  },
+  "rolled-in_scale.jpg": {
+    "dataset": "NEU-DET version 1",
+    "split": "test",
+    "original_file": "rolled-in_scale_241.jpg",
+    "sha256": "3ae0c8e0b0ddab539bcb0ab86e04909543015fbbd4b0bf5eb12232e2274dea2b"
+  },
+  "scratches.jpg": {
+    "dataset": "NEU-DET version 1",
+    "split": "test",
+    "original_file": "scratches_241.jpg",
+    "sha256": "808c8053268c526a8230dd0d1c286af89a2f4d9e2fa015e64a9b3c0defc37f56"
+  }
+}

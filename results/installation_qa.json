@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "python": "3.12.10",
+  "torch": "2.15.0+cpu",
+  "pip_check": "No broken requirements found.",
+  "health_status": 200,
+  "prediction_status": 200
+}

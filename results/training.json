@@ -1,0 +1,11 @@
+{
+  "seed": 42,
+  "image_size": 320,
+  "requested_epochs": 25,
+  "initial_weights": "yolov8n.pt",
+  "torch": "2.15.0+cpu",
+  "ultralytics": "8.4.232",
+  "device": "cpu",
+  "selection": "best validation fitness (Ultralytics)",
+  "dataset_manifest_sha256": "6251c29d71d07f9260eb9bdb47fbbca95fe222a2e10e1503a6736c4c8f39aac8"
+}

@@ -50,8 +50,9 @@ function App() {
     try {
       const form = new FormData(); form.append('file', file);
       const response = await fetch(`/predict?confidence=${confidence}`, {method: 'POST', body: form, signal: AbortSignal.timeout(30000)});
-      const body = await response.json();
-      if (!response.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Analyse impossible.');
+      const body = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;
+      if (!response.ok) throw new Error(typeof body?.detail === 'string' ? body.detail : `Erreur serveur HTTP ${response.status}. Réessayez.`);
+      if (!body) throw new Error('Réponse API invalide.');
       setResult(body);
     } catch (e) {setError(e.name === 'TimeoutError' ? 'Le délai de 30 secondes est dépassé. Réessayez.' : e instanceof TypeError ? 'API injoignable. Vérifiez le serveur.' : e.message);}
     finally {setBusy(false);}

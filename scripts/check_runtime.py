@@ -2,10 +2,12 @@
 import json
 import subprocess
 import sys
+import os
 from pathlib import Path
 from io import BytesIO
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+os.environ["YOLO_AUTOINSTALL"] = "false"
 import torch
 from fastapi.testclient import TestClient
 from PIL import Image

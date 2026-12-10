@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "health": 200,
+  "frontend": 200,
+  "swagger": 200,
+  "predict": 200,
+  "invalid_image": 400,
+  "detection_count": 3,
+  "model_sha256": "688cfeca7c17e219f8c6ab8066ebd3de1f770ee204c29b87ae3738f2d0518307"
+}

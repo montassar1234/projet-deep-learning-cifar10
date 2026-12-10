@@ -1,6 +1,8 @@
 """Export portable du détecteur, en plus du checkpoint PyTorch."""
 import sys
+import os
 from pathlib import Path
+os.environ["YOLO_AUTOINSTALL"] = "false"
 import torch
 from ultralytics import YOLO
 

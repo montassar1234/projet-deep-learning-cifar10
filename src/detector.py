@@ -1,6 +1,10 @@
 """Une seule implémentation d'inférence pour l'API et les tests."""
 import threading
 import time
+import os
+
+# L'API doit fonctionner hors ligne ; les formats HEIF ne sont pas acceptés.
+os.environ["YOLO_AUTOINSTALL"] = "false"
 
 import torch
 from PIL import ImageDraw

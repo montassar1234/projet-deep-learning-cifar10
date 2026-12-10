@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "checks": {
+    "python_tests": true,
+    "browser_tests": true,
+    "checkpoint_matches_metrics": true,
+    "independent_test": true,
+    "torchscript_export": true,
+    "docker_application": true,
+    "clean_installation": true,
+    "screenshot": true
+  },
+  "python": {
+    "tests": 17,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "browser": {
+    "expected": 5,
+    "unexpected": 0,
+    "skipped": 0,
+    "flaky": 0
+  },
+  "model_sha256": "688cfeca7c17e219f8c6ab8066ebd3de1f770ee204c29b87ae3738f2d0518307"
+}
