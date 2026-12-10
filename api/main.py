@@ -1,60 +1,107 @@
+from contextlib import asynccontextmanager
 from io import BytesIO
 from pathlib import Path
-import json
+import warnings
 
-import torch
-from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import StreamingResponse
-from PIL import Image, ImageDraw
-from torchvision import models, transforms
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
+from PIL import Image, ImageOps, UnidentifiedImageError
+from pydantic import BaseModel, Field
 
-ROOT = Path(__file__).resolve().parents[1]
-MODEL_PATH = ROOT / "models" / "defect_resnet18.pt"
-app = FastAPI(title="Industrial Defect Inspection API", version="1.0.0")
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-model = None
-class_names = []
-preprocess = transforms.Compose([transforms.Resize((224, 224)), transforms.ToTensor(), transforms.Normalize([0.485,0.456,0.406],[0.229,0.224,0.225])])
+from src.detector import DefectDetector, annotate
+from src.settings import CLASSES, CONFIDENCE, MODEL, ROOT
 
-def load_model():
-    global model, class_names
-    if not MODEL_PATH.exists():
-        return
-    checkpoint = torch.load(MODEL_PATH, map_location=device)
-    class_names = checkpoint["class_names"]
-    model = models.resnet18(weights=None)
-    model.fc = torch.nn.Linear(model.fc.in_features, len(class_names))
-    model.load_state_dict(checkpoint["state_dict"])
-    model.to(device).eval()
+MAX_BYTES = 8 * 1024 * 1024
+MAX_PIXELS = 12_000_000
 
-load_model()
 
-@app.get("/health")
-def health():
-    return {"status": "ok", "model_loaded": model is not None, "classes": class_names, "device": str(device)}
+class Detection(BaseModel):
+    class_id: int = Field(ge=0, le=5)
+    class_name: str
+    confidence: float = Field(ge=0, le=1)
+    bbox: tuple[float, float, float, float] = Field(description="x1,y1,x2,y2 en pixels dans l'image orientée")
 
-@app.post("/predict")
-async def predict(file: UploadFile = File(...)):
-    if model is None:
-        raise HTTPException(503, "Modèle absent. Lancez scripts/train.py avant l'inférence.")
-    image = Image.open(BytesIO(await file.read())).convert("RGB")
-    with torch.inference_mode():
-        scores = torch.softmax(model(preprocess(image).unsqueeze(0).to(device)), dim=1)[0]
-    index = int(scores.argmax())
-    return {"filename": file.filename, "prediction": class_names[index], "confidence": round(float(scores[index]), 4), "probabilities": {n: round(float(scores[i]), 4) for i, n in enumerate(class_names)}}
 
-@app.post("/annotated")
-async def annotated(file: UploadFile = File(...)):
-    raw = await file.read()
-    image = Image.open(BytesIO(raw)).convert("RGB")
-    if model is None:
-        raise HTTPException(503, "Modèle absent. Lancez scripts/train.py avant l'inférence.")
-    with torch.inference_mode():
-        scores = torch.softmax(model(preprocess(image).unsqueeze(0).to(device)), dim=1)[0]
-    index = int(scores.argmax())
-    result = {"prediction": class_names[index], "confidence": float(scores[index])}
-    draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, image.width - 1, image.height - 1), outline="red" if result["prediction"] != "good" else "green", width=8)
-    draw.text((15, 15), f"{result['prediction']} ({result['confidence']:.1%})", fill="red" if result["prediction"] != "good" else "green")
-    output = BytesIO(); image.save(output, format="JPEG"); output.seek(0)
-    return StreamingResponse(output, media_type="image/jpeg", headers={"X-Prediction": result["prediction"]})
+class Prediction(BaseModel):
+    image_width: int
+    image_height: int
+    detections: list[Detection]
+    count: int
+    confidence_threshold: float
+    model_version: str
+    inference_ms: float
+
+
+class Health(BaseModel):
+    status: str
+    model_loaded: bool
+    classes: list[str]
+    device: str
+
+
+def read_image(file):
+    raw = file.file.read(MAX_BYTES + 1)
+    if not raw:
+        raise HTTPException(400, "Le fichier est vide.")
+    if len(raw) > MAX_BYTES:
+        raise HTTPException(413, "L'image dépasse 8 Mo.")
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            image = Image.open(BytesIO(raw))
+            if image.format not in {"JPEG", "PNG", "WEBP"}:
+                raise HTTPException(415, "Formats acceptés : JPEG, PNG et WebP.")
+            if image.width * image.height > MAX_PIXELS:
+                raise HTTPException(413, "L'image dépasse 12 millions de pixels.")
+            image.load()
+            return ImageOps.exif_transpose(image).convert("RGB")
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning):
+        raise HTTPException(413, "Dimensions d'image trop importantes.")
+    except (UnidentifiedImageError, OSError, ValueError):
+        raise HTTPException(400, "Fichier image invalide ou endommagé.")
+
+
+def create_app(model_path=MODEL, frontend_dir=ROOT / "frontend" / "dist"):
+    @asynccontextmanager
+    async def lifespan(app):
+        app.state.detector = DefectDetector(model_path) if Path(model_path).is_file() else None
+        yield
+
+    app = FastAPI(title="Détection de défauts industriels", version="2.0.0", lifespan=lifespan)
+    app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+                       allow_methods=["GET", "POST"], allow_headers=["*"])
+
+    def get_detector():
+        if app.state.detector is None:
+            raise HTTPException(503, "Modèle absent. Placez les poids dans models/defects_yolov8n.pt.")
+        return app.state.detector
+
+    @app.get("/health", response_model=Health)
+    def health(response: Response):
+        loaded = app.state.detector is not None
+        if not loaded:
+            response.status_code = 503
+        return {"status": "ok" if loaded else "degraded", "model_loaded": loaded, "classes": CLASSES, "device": "cpu"}
+
+    @app.post("/predict", response_model=Prediction)
+    def predict(file: UploadFile = File(...), confidence: float = Query(CONFIDENCE, ge=0.05, le=0.95)):
+        image = read_image(file)
+        return get_detector().predict(image, confidence)
+
+    @app.post("/annotated", responses={200: {"content": {"image/png": {}}}}, response_class=Response)
+    def annotated(file: UploadFile = File(...), confidence: float = Query(CONFIDENCE, ge=0.05, le=0.95)):
+        image = read_image(file)
+        result = get_detector().predict(image, confidence)
+        output = BytesIO()
+        annotate(image, result["detections"]).save(output, format="PNG")
+        return Response(output.getvalue(), media_type="image/png")
+
+    app.mount("/examples", StaticFiles(directory=ROOT / "examples"), name="examples")
+    if Path(frontend_dir).is_dir():
+        app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
+    return app
+
+
+app = create_app()

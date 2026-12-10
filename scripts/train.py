@@ -1,29 +1,57 @@
-import argparse, json
+"""Apprentissage supervisé des classes et des coordonnées des défauts."""
+import argparse
+import hashlib
+import json
+import os
+import random
+import shutil
+import sys
 from pathlib import Path
+
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("MKL_NUM_THREADS", "4")
+os.environ.setdefault("YOLO_AUTOINSTALL", "false")
+import numpy as np
 import torch
-from torch import nn
-from torch.utils.data import DataLoader
-from torchvision import datasets, models, transforms
-from sklearn.metrics import f1_score
+from ultralytics import YOLO, settings
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.settings import DATASET, IMAGE_SIZE, MODEL, ROOT, SEED
+
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--data',required=True); p.add_argument('--output',default='models/defect_resnet18.pt'); p.add_argument('--epochs',type=int,default=3); p.add_argument('--limit',type=int,default=0); args=p.parse_args()
-    root=Path(args.data); tf=transforms.Compose([transforms.Resize((224,224)),transforms.RandomHorizontalFlip(),transforms.ToTensor(),transforms.Normalize([.485,.456,.406],[.229,.224,.225])])
-    eval_tf=transforms.Compose([transforms.Resize((224,224)),transforms.ToTensor(),transforms.Normalize([.485,.456,.406],[.229,.224,.225])])
-    train=datasets.ImageFolder(root/'train',transform=tf); val=datasets.ImageFolder(root/'val',transform=eval_tf)
-    if args.limit: train.samples=train.samples[:args.limit]; train.targets=[x[1] for x in train.samples]
-    loader=DataLoader(train,batch_size=32,shuffle=True,num_workers=0); vloader=DataLoader(val,batch_size=32,num_workers=0)
-    device=torch.device('cuda' if torch.cuda.is_available() else 'cpu'); model=models.resnet18(weights=models.ResNet18_Weights.DEFAULT); model.fc=nn.Linear(model.fc.in_features,len(train.classes)); model.to(device)
-    for parameter in model.parameters(): parameter.requires_grad=False
-    for parameter in model.fc.parameters(): parameter.requires_grad=True
-    opt=torch.optim.Adam(model.parameters(),lr=1e-4); loss_fn=nn.CrossEntropyLoss(); best=0
-    for epoch in range(args.epochs):
-        model.train()
-        for x,y in loader: opt.zero_grad(); loss_fn(model(x.to(device)),y.to(device)).backward(); opt.step()
-        model.eval(); truth=[]; pred=[]
-        with torch.no_grad():
-            for x,y in vloader: pred.extend(model(x.to(device)).argmax(1).cpu().tolist()); truth.extend(y.tolist())
-        score=f1_score(truth,pred,average='macro'); print(f'epoch={epoch+1} val_f1={score:.4f}')
-        if score>best: best=score; Path(args.output).parent.mkdir(exist_ok=True); torch.save({'state_dict':model.state_dict(),'class_names':train.classes,'val_f1':score},args.output)
-    print(f'Meilleur F1 macro: {best:.4f}')
-if __name__=='__main__': main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--epochs", type=int, default=25)
+    parser.add_argument("--batch", type=int, default=16)
+    parser.add_argument("--device", default="cpu")
+    parser.add_argument("--name", default="neu_yolov8n")
+    args = parser.parse_args()
+    random.seed(SEED)
+    np.random.seed(SEED)
+    torch.manual_seed(SEED)
+    torch.set_num_threads(4)
+    settings.update({"sync": False, "mlflow": False, "wandb": False, "tensorboard": False})
+    model = YOLO("yolov8n.pt")
+    model.train(data=str(DATASET / "dataset.yaml"), epochs=args.epochs, imgsz=IMAGE_SIZE,
+                batch=args.batch, device=args.device, workers=0, seed=SEED, deterministic=True,
+                optimizer="AdamW", lr0=0.001, patience=8, amp=False, cache=False,
+                hsv_h=0.0, hsv_s=0.0, hsv_v=0.2, fliplr=0.5, flipud=0.5,
+                mosaic=0.3, close_mosaic=5, degrees=0.0, translate=0.1, scale=0.3,
+                project=str(ROOT / "runs"), name=args.name, exist_ok=False, plots=True)
+    run = Path(model.trainer.save_dir)
+    MODEL.parent.mkdir(exist_ok=True)
+    shutil.copy2(run / "weights" / "best.pt", MODEL)
+    for filename in ("results.csv", "args.yaml", "results.png"):
+        if (run / filename).exists():
+            shutil.copy2(run / filename, ROOT / "results" / filename)
+    import ultralytics
+    metadata = {"seed": SEED, "image_size": IMAGE_SIZE, "requested_epochs": args.epochs,
+                "initial_weights": "yolov8n.pt", "torch": torch.__version__, "ultralytics": ultralytics.__version__,
+                "device": args.device, "selection": "best validation fitness (Ultralytics)",
+                "dataset_manifest_sha256": hashlib.sha256((DATASET / "manifest.json").read_bytes()).hexdigest()}
+    (ROOT / "results" / "training.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    print(f"Modèle sélectionné sur validation : {MODEL}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

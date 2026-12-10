@@ -3,3 +3,9 @@ data/
 __pycache__/
 .pytest_cache/
 *.pyc
+runs/
+logs/
+frontend/node_modules/
+yolov8n.pt
+.env
+frontend/test-results/
